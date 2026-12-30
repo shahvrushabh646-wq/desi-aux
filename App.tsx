@@ -72,7 +72,8 @@ export default function App(){
   const chosen:Song[]=[];let total=0;
   for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
   if(!chosen.length){toast('No playable tracks found. Try another selection.');return}
-  const uniqueChosen=chosen.filter((s,i,a)=>s.id!==chosen[0].id||i===0);\n  setActiveDeck(0);setQueue(uniqueChosen.slice(1));setCurrent(uniqueChosen[0]);setElapsed(uniqueChosen[0].hook||0);setPlaying(true);setSetup(false);setPage('DJ Player');
+  const uniqueChosen=chosen.filter((s,i,a)=>s.id!==chosen[0].id||i===0);
+  setActiveDeck(0);setQueue(uniqueChosen.slice(1));setCurrent(uniqueChosen[0]);setElapsed(uniqueChosen[0].hook||0);setPlaying(true);setSetup(false);setPage('DJ Player');
   toast(`Found ${uniqueChosen.length} playable tracks — hook mix starting!`);
  };
  const extendParty=async()=>{const terms=[party,mood,genre==='Any genre'?'':genre,...language.filter(x=>x!=='Mixed Languages'),'party songs'].filter(Boolean).join(' ');try{const tracks=(await searchPlayableSongs(terms,40)).filter((s:Song)=>!bannedIds.includes(s.id)&&(explicit||!s.explicit));const ids=new Set([...queue.map(x=>x.id),current?.id].filter(Boolean));const fresh=tracks.filter((s:Song)=>!ids.has(s.id));setQueue(q=>{const known=new Set(q.map(x=>x.id));return [...q,...fresh.filter((s:Song)=>!known.has(s.id))]});toast(fresh.length?`Added ${fresh.length} more tracks`:'No new playable tracks found')}catch(e){toast(e instanceof Error?e.message:'Could not extend party')}};
