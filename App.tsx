@@ -20,35 +20,49 @@ async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<Dete
    context=new window.AudioContext();
    const buffer=await context.decodeAudioData(bytes.slice(0));
    const duration=buffer.duration||durationHint;
-   if(!Number.isFinite(duration)||duration<75)return null;
+   if(!Number.isFinite(duration)||duration<110)return null;
    const channelCount=Math.min(buffer.numberOfChannels,2),sampleRate=buffer.sampleRate;
-   const binSeconds=0.5,samplesPerBin=Math.max(1,Math.floor(sampleRate*binSeconds)),bins:number[]=[];
    const channels=Array.from({length:channelCount},(_,i)=>buffer.getChannelData(i));
-   for(let start=0;start<buffer.length;start+=samplesPerBin){
-    let sum=0,count=0;const stop=Math.min(buffer.length,start+samplesPerBin);
-    for(let c=0;c<channelCount;c++){const data=channels[c],stride=Math.max(1,Math.floor((stop-start)/1800));for(let i=start;i<stop;i+=stride){const v=data[i];sum+=v*v;count++}}
-    bins.push(Math.sqrt(sum/Math.max(1,count)));
+   const frequencies=[90,180,360,720,1440,2880,5760,9000];
+   const features:number[][]=[];
+   const sampleCount=1024;
+   for(let second=0;second<Math.floor(duration);second++){
+    const vector:number[]=[];
+    for(const frequency of frequencies){
+     const omega=2*Math.PI*frequency/sampleRate,coefficient=2*Math.cos(omega);
+     let total=0;
+     for(let c=0;c<channelCount;c++){
+      const data=channels[c];let q1=0,q2=0;
+      for(let j=0;j<sampleCount;j++){
+       const position=Math.min(buffer.length-1,Math.floor((second+j/sampleCount)*sampleRate));
+       const q0=data[position]+coefficient*q1-q2;q2=q1;q1=q0;
+      }
+      total+=(q1*q1+q2*q2-coefficient*q1*q2)/sampleCount;
+     }
+     vector.push(Math.log1p(Math.max(0,total/channelCount)));
+    }
+    const norm=Math.sqrt(vector.reduce((sum,value)=>sum+value*value,0))||1;
+    features.push(vector.map(value=>value/norm));
    }
-   const windowBins=Math.min(bins.length-1,Math.round(48/binSeconds));
-   const first=Math.max(0,Math.round(duration*0.14/binSeconds));
-   const last=Math.max(first+windowBins,Math.floor(duration*0.84/binSeconds));
-   if(windowBins<8||last-windowBins<=first)return null;
-   const prefix=[0];for(const value of bins)prefix.push(prefix[prefix.length-1]+value);
-   const overall=(prefix[bins.length]||0)/Math.max(1,bins.length);
-   let bestStart=first,bestScore=-Infinity,bestMean=0;
-   for(let i=first;i<=last-windowBins;i+=4){
-    const mean=(prefix[i+windowBins]-prefix[i])/windowBins;
-    const beforeStart=Math.max(0,i-windowBins),beforeEnd=i;
-    const afterStart=i+windowBins,afterEnd=Math.min(bins.length,afterStart+windowBins);
-    const before=(prefix[beforeEnd]-prefix[beforeStart])/Math.max(1,beforeEnd-beforeStart);
-    const after=(prefix[afterEnd]-prefix[afterStart])/Math.max(1,afterEnd-afterStart);
-    const score=mean+Math.max(0,mean-(before+after)/2)*0.22;
-    if(score>bestScore){bestScore=score;bestStart=i;bestMean=mean}
+   const windowSeconds=36,step=4,minGap=28;
+   if(features.length<windowSeconds*2+minGap)return null;
+   let bestScore=0,bestStart=-1;
+   for(let first=10;first<features.length-windowSeconds-minGap;first+=step){
+    for(let second=first+minGap;second<=features.length-windowSeconds;second+=step){
+     let similarity=0;
+     for(let offset=0;offset<windowSeconds;offset++){
+      const a=features[first+offset],b=features[second+offset];
+      let dot=0;for(let k=0;k<a.length;k++)dot+=a[k]*b[k];
+      similarity+=dot;
+     }
+     similarity/=windowSeconds;
+     if(similarity>bestScore){bestScore=similarity;bestStart=second}
+    }
    }
-   const start=Math.max(0,Math.floor(bestStart*binSeconds)),end=Math.min(Math.floor(duration),start+48);
-   if(end-start<35||bestMean<0.0005)return null;
-   const confidence=Math.max(0,Math.min(1,(bestMean/Math.max(0.0001,overall)-0.85)/0.8));
-   return {start,end,confidence};
+   if(bestStart<0||bestScore<0.91)return null;
+   const start=Math.max(0,bestStart-2),end=Math.min(Math.floor(duration),start+48);
+   if(end-start<38)return null;
+   return {start,end,confidence:Math.max(0,Math.min(1,(bestScore-0.88)/0.12))};
   }catch{return null}
   finally{window.clearTimeout(timeout);if(context)void context.close().catch(()=>{})}
  })();
