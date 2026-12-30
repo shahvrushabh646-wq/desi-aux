@@ -72,7 +72,7 @@ export default function App(){
   const chosen:Song[]=[];let total=0;
   for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
   if(!chosen.length){toast('No playable tracks found. Try another selection.');return}
-  const uniqueChosen=chosen.filter((s,i,a)=>s.id!==chosen[0].id||i===0);
+  const uniqueChosen=chosen.filter((s,i)=>s.id!==chosen[0].id||i===0);
   setActiveDeck(0);setQueue(uniqueChosen.slice(1));setCurrent(uniqueChosen[0]);setElapsed(uniqueChosen[0].hook||0);setPlaying(true);setSetup(false);setPage('DJ Player');
   toast(`Found ${uniqueChosen.length} playable tracks — hook mix starting!`);
  };
