@@ -37,7 +37,39 @@ export default function App(){
  const add=(s:Song)=>{if(bannedIds.includes(s.id)){toast('This track is on your ban list');return}setQueue(q=>q.some(x=>x.id===s.id)?q:[...q,s]);toast(`${s.title} added to queue`)};
  const playSong=(s:Song)=>{if(!s.fileUrl){toast('Audio stream is not available for this track');return}setCurrent(s);setElapsed(s.hook||0);setPlaying(true);setPage('DJ Player')};
  const importAudio=(files:FileList|null)=>{if(!files)return;const added=Array.from(files).filter(f=>f.type.startsWith('audio/')).map((f,i)=>({id:`local-${Date.now()}-${i}`,title:f.name.replace(/\.[^.]+$/,''),artist:'Your device',language:'Local',genre:'My Music',energy:7,duration:0,hook:0,art:'linear-gradient(135deg,#4f46e5,#db2777)',fileUrl:URL.createObjectURL(f),fileName:f.name}));if(!added.length){toast('Choose audio files such as MP3, WAV or M4A');return}setLocalTracks(t=>[...added,...t]);setQueue(q=>[...added,...q]);toast(`${added.length} audio file(s) imported`)};
- const generate=async()=>{const terms=[party,mood,genre==='Any genre'?'':genre,artistInclude,favouriteSongs,customInstructions,...language.filter(x=>x!=='Mixed Languages'),era==='Old school'?'90s 2000s classics':era==='New releases'?'new hits':'popular party songs'].filter(Boolean).join(' ');let list:Song[]=[];try{list=(await searchPlayableSongs(terms,40)).filter((s:Song)=>!bannedIds.includes(s.id)&&(explicit||!s.explicit)&&(!artistAvoid.trim()||!s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))&&(!artistInclude.trim()||s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))&&(!avoidSongs.trim()||!avoidSongs.toLowerCase().split(',').some(term=>term.trim()&&s.title.toLowerCase().includes(term.trim()))))}catch{}if(!list.length)list=localTracks.filter(s=>!bannedIds.includes(s.id)&&(language.includes('Mixed Languages')||language.some(l=>l.toLowerCase()===String(s.language||'').toLowerCase()))&&(!s.explicit||!explicit)&&(!artistAvoid.trim()||!s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))&&(!artistInclude.trim()||s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))&&(!avoidSongs.trim()||!avoidSongs.toLowerCase().split(',').some(term=>term.trim()&&s.title.toLowerCase().includes(term.trim()))));const target=stage==='Warm-up'?Math.min(5,energy):stage==='Build-up'?Math.min(7,energy):stage==='Cool Down'?Math.min(4,energy):energy;const sorted=[...list].sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target));const mins=duration==='30 minutes'?30:duration==='1 hour'?60:duration==='2 hours'?120:duration==='3 hours'?180:duration==='4 hours'?240:300;const chosen:Song[]=[];let total=0;for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}setQueue(chosen.slice(1));setCurrent(chosen[0]||null);setElapsed(0);setPlaying(Boolean(chosen[0]?.fileUrl));setSetup(false);setPage('DJ Player');toast(chosen.length?`Your ${party.toLowerCase()} set is ready`:'No matching tracks found. Try another vibe.');};
+ const generate=async()=>{
+  const selectedLanguages=language.includes('Mixed Languages')?langs:language.filter(x=>x!=='Mixed Languages');
+  const eraTerm=era==='Old school'?'90s 2000s classics':era==='New releases'?'new releases':'popular songs';
+  const queries=[...selectedLanguages.flatMap(lang=>[
+   `${lang} ${mood} songs`,
+   `${lang} ${party} songs`,
+   ...(genre==='Any genre'?[]:[`${lang} ${genre} songs`])
+  ]),`${mood} party songs`,`${party} songs`,...(genre==='Any genre'?[]:[`${genre} party songs`]),eraTerm]
+   .map(q=>q.trim()).filter(Boolean).filter((q,i,a)=>a.indexOf(q)===i);
+  const results=await Promise.allSettled(queries.map(q=>searchPlayableSongs(q,50)));
+  const merged=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+  const ids=new Set<string>();
+  const blockedTitles=avoidSongs.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+  let list=merged.filter(s=>{
+   if(!s.fileUrl||ids.has(s.id)||bannedIds.includes(s.id)||(s.explicit&&!explicit))return false;
+   if(artistAvoid.trim()&&s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))return false;
+   if(artistInclude.trim()&&!s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))return false;
+   if(blockedTitles.some(term=>s.title.toLowerCase().includes(term)))return false;
+   ids.add(s.id);return true;
+  });
+  if(!list.length){
+   list=localTracks.filter(s=>s.fileUrl&&!bannedIds.includes(s.id)&&(!s.explicit||explicit)&&(!artistAvoid.trim()||!s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))&&(!artistInclude.trim()||s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))&&!blockedTitles.some(term=>s.title.toLowerCase().includes(term)));
+  }
+  if(!list.length){toast('No playable tracks found. Try another language or mood, or check your connection.');return}
+  const target=stage==='Warm-up'?Math.min(5,energy):stage==='Build-up'?Math.min(7,energy):stage==='Cool Down'?Math.min(4,energy):energy;
+  const sorted=[...list].sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target));
+  const mins=duration==='30 minutes'?30:duration==='1 hour'?60:duration==='2 hours'?120:duration==='3 hours'?180:duration==='4 hours'?240:300;
+  const chosen:Song[]=[];let total=0;
+  for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
+  if(!chosen.length){toast('No playable tracks found. Try another selection.');return}
+  setActiveDeck(0);setQueue(chosen.slice(1));setCurrent(chosen[0]);setElapsed(0);setPlaying(true);setSetup(false);setPage('DJ Player');
+  toast(`Found ${chosen.length} playable tracks — starting your ${party.toLowerCase()}!`);
+ };
  const extendParty=async()=>{const terms=[party,mood,genre==='Any genre'?'':genre,...language.filter(x=>x!=='Mixed Languages'),'party songs'].filter(Boolean).join(' ');try{const tracks=(await searchPlayableSongs(terms,40)).filter((s:Song)=>!bannedIds.includes(s.id)&&(explicit||!s.explicit));const ids=new Set([...queue.map(x=>x.id),current?.id].filter(Boolean));const fresh=tracks.filter((s:Song)=>!ids.has(s.id));setQueue(q=>{const known=new Set(q.map(x=>x.id));return [...q,...fresh.filter((s:Song)=>!known.has(s.id))]});toast(fresh.length?`Added ${fresh.length} more tracks`:'No new playable tracks found')}catch(e){toast(e instanceof Error?e.message:'Could not extend party')}};
  const previewHook=()=>{const audio=getActiveAudio();if(!audio||!current)return;if(hookPreviewTimerRef.current!==null)window.clearTimeout(hookPreviewTimerRef.current);const start=Math.max(0,current.hook||0);const end=current.hookEnd&&current.hookEnd>start?current.hookEnd:current.duration>start?Math.min(current.duration,start+15):start+15;audio.currentTime=start;setElapsed(start);setPlaying(true);hookPreviewTimerRef.current=window.setTimeout(()=>{const active=getActiveAudio();active?.pause();setPlaying(false);hookPreviewTimerRef.current=null},Math.max(1,end-start)*1000)};
  const openCatalogueItem=async(item:any)=>{try{const endpoint=searchCategory==='Artists'?`/api/artists?id=${encodeURIComponent(item.id)}`:searchCategory==='Albums'?`/api/albums?id=${encodeURIComponent(item.id)}`:`/api/playlists?id=${encodeURIComponent(item.id)}`;const response=await fetch(endpoint);if(!response.ok)throw new Error('Could not open catalogue item');const json=await response.json();const data=json.data;const raw=searchCategory==='Artists'?(data?.topSongs||[]):(data?.songs||[]);const tracks=raw.map(songFromApi);if(!tracks.length)throw new Error('No tracks available');setOpenedTracks(tracks);setSearchResults([]);setSearchCategory('Songs');setQuery('');setPage('Search');toast(`Loaded ${tracks.length} tracks from ${item.name||item.title||'selection'}`)}catch(e){toast(e instanceof Error?e.message:'Could not load this selection')}};
