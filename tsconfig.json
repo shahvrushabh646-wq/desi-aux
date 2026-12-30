@@ -2,23 +2,15 @@
   "compilerOptions": {
     "target": "ESNext",
     "jsx": "react-jsx",
-    "jsxImportSource": "react",
-    "lib": [
-      "ESNext",
-      "esnext.asynciterable",
-      "DOM"
-    ],
+    "jsxImportSource": "hono/jsx",
+    "lib": ["ESNext", "esnext.asynciterable", "DOM"],
     "baseUrl": ".",
     "rootDir": "./src",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
-      "#modules/*": [
-        "src/modules/*"
-      ],
-      "#common/*": [
-        "src/common/*"
-      ]
+      "#modules/*": ["src/modules/*"],
+      "#common/*": ["src/common/*"]
     },
     "resolveJsonModule": true,
     "strict": true,
@@ -31,14 +23,8 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx"
-  ],
-  "exclude": [
-    "node_modules",
-    "**/*.spec*"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["node_modules", "**/*.spec*"],
   "tsc-alias": {
     "resolveFullPaths": true
   }
