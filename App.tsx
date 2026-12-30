@@ -58,7 +58,7 @@ export default function App(){
    const moodTerm=moodTerms[mood]||mood;const genreTerm=genreTerms[genre]||genre;const partyTerm=occasionTerms[party]||party;const stageTerm=stageTerms[stage]||stage;
    const selectionKey=[party,stage,mood,genre,[...languages].sort().join(','),energy,era].join('|');
    const queries:string[]=[];
-   languages.forEach(lang=>{const prefix=langPrefix(lang);queries.push([prefix,moodTerm,genre==='Any genre'?'':genreTerm,stageTerm,era==='Mix it up'?'trending popular':era].filter(Boolean).join(' '));queries.push([prefix,partyTerm,moodTerm,'latest hits'].join(' '));queries.push([lang,'latest popular songs'].join(' '));});
+   languages.forEach(lang=>{const prefix=langPrefix(lang);queries.push([prefix,moodTerm,genre==='Any genre'?'':genreTerm,stageTerm,era==='Mix it up'?'trending popular':era].filter(Boolean).join(' '));queries.push([prefix,partyTerm,moodTerm,'latest hits'].join(' '));queries.push(`${lang} songs`);});
    const uniqueQueries=[...new Set(queries.map(q=>q.replace(/\s+/g,' ').trim()))];
    const pageCount=selectedLanguages.length>1?1:2;
    const jobs=uniqueQueries.flatMap((query,source)=>Array.from({length:pageCount},(_,page)=>({query,source,page})));
