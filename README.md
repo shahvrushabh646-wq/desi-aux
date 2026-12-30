@@ -1,69 +1,64 @@
-# DESI AUX — Your Party. Your Music. Your DJ.
+# JioSaavn API
 
-A responsive, browser-based Indian party DJ workspace built with React, TypeScript and Vite.
+![GitHub License](https://img.shields.io/github/license/sumitkolhe/jiosaavn-api)
+![GitHub Release](https://img.shields.io/github/v/release/sumitkolhe/jiosaavn-api)
 
-## Run the app
+An Unofficial API for downloading high-quality songs, albums, playlists, and more from [JioSaavn](https://jiosaavn.com).
 
-1. Install **Node.js 20 LTS or newer** from https://nodejs.org/.
-2. Extract the ZIP file.
-3. Open the extracted `desi-aux` folder in VS Code (or a terminal).
-4. Run:
+## 📚 Documentation
 
-   ```bash
-   npm install
-   npm run dev
+Check out the [API documentation](https://saavn.dev/docs) for detailed information on how to use the API.
+
+## 📰 Changelog
+
+For a detailed list of changes, see the [CHANGELOG](CHANGELOG.md).
+
+## 🔌 Running Locally
+
+1. Clone the repository:
+
+   ```sh
+   git clone https://github.com/sumitkolhe/jiosaavn-api
+   cd jiosaavn-api
    ```
 
-5. Open the local URL printed by Vite (usually `http://localhost:5173`).
+### Using Docker
 
-To create a production build:
-
-```bash
-npm run build
-npm run preview
+```sh
+docker-compose up
 ```
 
-## Features included
+OR
 
-- Responsive dark DJ booth interface for desktop and mobile.
-- Party setup wizard: occasion, languages, mood, duration, era and clean-mode preference.
-- Rule-based party-set suggestions from a clearly labelled sample metadata catalogue.
-- Search and language filters.
-- Import multiple audio files from your device (browser-supported MP3, WAV, M4A, OGG, etc.).
-- Real playback for imported local audio using the browser audio engine.
-- Play/pause, seek, next, previous, queue and Auto DJ advance for imported audio.
-- Favourites, queue and playlist-name persistence in browser local storage.
-- No account required and no paid AI API required for the rule-based features.
+### Manually
 
-## Important music and licensing notes
+> [!NOTE]
+> You need `Bun(1.0.29+)` or `Node.js(v20+)`
 
-The bundled song list is **sample metadata only**. It is not a licensed music catalogue and does not contain or stream commercial songs. Sample entries are inspiration/search metadata and cannot be played in the app.
+2. Install the required dependencies:
 
-To play music, use **Import music** and select audio files you own or are licensed to use. The files are played locally in your browser; they are not uploaded to a server. Browser object URLs are session-only, so re-import local audio after refreshing the page. The queue/favourites may remember metadata, but local file audio URLs cannot survive a browser refresh.
+   ```sh
+   bun install
+   ```
 
-There is no general free API that legally provides unrestricted streaming of every Bollywood, Punjabi or other commercial song. Do not scrape, download, rip, or redistribute copyrighted tracks. A public production streaming integration would require an authorized provider and compliance with its playback rules.
+3. Launch the development server:
 
-## Data and privacy
+   ```sh
+   bun run dev
+   ```
 
-- Guest preferences, favourites, queue metadata and playlist names are stored in this browser's local storage.
-- Imported audio remains local to the browser session.
-- No backend, account system, analytics service or third-party music provider is connected by default.
-- `supabase/schema.sql` is an optional starting point only; Supabase is not required to run this app.
+## ☁️ Deploying Your Own Instance
 
-## Deploy to Vercel
+JioSaavn API can be deployed to either Cloudflare Workers or Vercel. Below are the instructions for deploying to each platform.
 
-1. Push this folder to a GitHub repository.
-2. In Vercel, import that repository.
-3. Use build command `npm run build` and output directory `dist`.
-4. No environment variables are required for the local-first version.
+### Cloudflare Workers
 
-## Project structure
+[![Deploy with Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/sumitkolhe/jiosaavn-api)
 
-```text
-src/
-  App.tsx       Main application and interactions
-  main.tsx      React entry point
-  styles.css    Responsive visual design
-supabase/
-  schema.sql    Optional database schema starter
-```
+### Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/sumitkolhe/jiosaavn-api)
+
+## 📜 License
+
+This project is distributed under the [MIT License](https://opensource.org/licenses/MIT). For more information, see the [LICENSE](LICENSE) file included in this repository.
