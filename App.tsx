@@ -23,13 +23,13 @@ async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<Dete
    if(!Number.isFinite(duration)||duration<110)return null;
    const channelCount=Math.min(buffer.numberOfChannels,2),sampleRate=buffer.sampleRate;
    const channels=Array.from({length:channelCount},(_,i)=>buffer.getChannelData(i));
-   const frequencies=[90,180,360,720,1440,2880,5760,9000];
+   const frequencies=[55,110,220,440,660,880,1320,1760];
    const features:number[][]=[];
-   const sampleCount=1024;
+   const sampleCount=4096;
    for(let second=0;second<Math.floor(duration);second++){
     const vector:number[]=[];
     for(const frequency of frequencies){
-     const omega=2*Math.PI*frequency/sampleRate,coefficient=2*Math.cos(omega);
+     const omega=2*Math.PI*frequency/sampleCount,coefficient=2*Math.cos(omega);
      let total=0;
      for(let c=0;c<channelCount;c++){
       const data=channels[c];let q1=0,q2=0;
