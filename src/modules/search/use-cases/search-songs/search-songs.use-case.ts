@@ -19,7 +19,7 @@ export class SearchSongsUseCase implements IUseCase<SearchSongsArgs, z.infer<typ
       endpoint: Endpoints.search.songs,
       params: {
         q: query,
-        p: page,
+        p: page + 1,
         n: limit
       }
     })
