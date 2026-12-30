@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import curatedCatalogue from './catalogue.json';
 import { Activity, AudioLines, Heart, Home, Library, ListMusic, Menu, Music2, Pause, Play, Plus, Search, Settings2, Shuffle, SkipBack, SkipForward, Sparkles, Volume2, X, Zap, Clock3, Headphones, ChevronRight, Disc3, Trash2, RotateCcw, Radio, SlidersHorizontal } from 'lucide-react';
 
 type Song={id:string;title:string;artist:string;language:string;genre:string;energy:number;duration:number;hook:number;hookEnd?:number;album?:string;year?:string;art:string;officialUrl?:string;explicit?:boolean;fileUrl?:string;fileName?:string;imageUrl?:string};
@@ -40,7 +39,8 @@ export default function App(){
  const importAudio=(files:FileList|null)=>{if(!files)return;const added=Array.from(files).filter(f=>f.type.startsWith('audio/')).map((f,i)=>({id:`local-${Date.now()}-${i}`,title:f.name.replace(/\.[^.]+$/,''),artist:'Your device',language:'Local',genre:'My Music',energy:7,duration:0,hook:0,art:'linear-gradient(135deg,#4f46e5,#db2777)',fileUrl:URL.createObjectURL(f),fileName:f.name}));if(!added.length){toast('Choose audio files such as MP3, WAV or M4A');return}setLocalTracks(t=>[...added,...t]);setQueue(q=>[...added,...q]);toast(`${added.length} audio file(s) imported`)};
  const generate=async(keepCurrent=false)=>{
   const selectedLanguages=language.includes('Mixed Languages')?[]:language.filter(x=>x!=='Mixed Languages');
-  const sections=(curatedCatalogue as any).sections;
+  const catalogueModule=await import('./catalogue.json');
+  const sections=(catalogueModule.default as any).sections;
   const candidates=new Map<string,{track:{title:string;artist:string;language:string};score:number;matches:number}>();
   const addCategory=(rows:any[],weight:number)=>{
    (rows||[]).forEach((track:any,index:number)=>{
