@@ -68,7 +68,7 @@ export default function App(){
    const batch=await Promise.allSettled(toResolve.slice(i,i+8).map(async(candidate)=>{
     const key=normalize(candidate.track.title);
     const cached=resolvedCatalogueRef.current[key];
-    if(cached)return {song:cached,candidate};
+    if(cached&&(!selectedLanguages.length||selectedLanguages.some(lang=>cached.language.toLowerCase().includes(lang.toLowerCase()))))return {song:cached,candidate};
     const results=await searchPlayableSongs(candidate.track.title+' '+candidate.track.artist,8);
     const wanted=normalize(candidate.track.title);
     const found=results.find(song=>{
