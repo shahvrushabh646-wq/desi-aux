@@ -62,7 +62,8 @@ export default function App(){
   }
   if(!list.length){toast('No playable tracks found. Try another language or mood, or check your connection.');return}
   const target=stage==='Warm-up'?Math.min(5,energy):stage==='Build-up'?Math.min(7,energy):stage==='Cool Down'?Math.min(4,energy):energy;
-  const shuffled=[...list].sort(()=>Math.random()-0.5);\n  const sorted=shuffled.sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target));
+  const shuffled=[...list].sort(()=>Math.random()-0.5);
+  const sorted=shuffled.sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target));
   const mins=duration==='30 minutes'?30:duration==='1 hour'?60:duration==='2 hours'?120:duration==='3 hours'?180:duration==='4 hours'?240:300;
   const chosen:Song[]=[];let total=0;
   for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
