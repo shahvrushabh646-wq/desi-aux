@@ -47,7 +47,7 @@ export default function App(){
     const key=String(track.title||'').toLowerCase().replace(/[^a-z0-9]/g,'');
     if(!key)return;
     const tag=String(track.language||'').toLowerCase();
-    if(selectedLanguages.length&&!selectedLanguages.some(lang=>tag.split(/[\\/,&+]/).some((part:string)=>part.trim()===lang.toLowerCase())))return;
+    if(selectedLanguages.length&&!selectedLanguages.some(lang=>tag.replace(/\\//g,',').split(/[, &+]/).some((part:string)=>part.trim()===lang.toLowerCase())))return;
     const existing=candidates.get(key);
     const score=weight+Math.max(0,100-index)/100;
     if(existing){existing.score+=score;existing.matches+=1}
