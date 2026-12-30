@@ -39,42 +39,77 @@ export default function App(){
  const importAudio=(files:FileList|null)=>{if(!files)return;const added=Array.from(files).filter(f=>f.type.startsWith('audio/')).map((f,i)=>({id:`local-${Date.now()}-${i}`,title:f.name.replace(/\.[^.]+$/,''),artist:'Your device',language:'Local',genre:'My Music',energy:7,duration:0,hook:0,art:'linear-gradient(135deg,#4f46e5,#db2777)',fileUrl:URL.createObjectURL(f),fileName:f.name}));if(!added.length){toast('Choose audio files such as MP3, WAV or M4A');return}setLocalTracks(t=>[...added,...t]);setQueue(q=>[...added,...q]);toast(`${added.length} audio file(s) imported`)};
  const generate=async()=>{
   const selectedLanguages=language.includes('Mixed Languages')?[]:language.filter(x=>x!=='Mixed Languages');
-  const eraTerm=era==='Old school'?'90s 2000s classics':era==='New releases'?'new releases':'popular songs';
+  const eraTerm=era==='Old school'?'90s 2000s hits':era==='New releases'?'latest hit songs':'all-time popular hits';
+  const partyTerms:Record<string,string[]>={
+   'House Party':['house party hits','dance floor anthems'],
+   'Birthday Party':['birthday party hits','celebration anthems'],
+   'Wedding':['wedding dance hits','wedding party anthems'],
+   'Sangeet':['sangeet dance hits','wedding celebration songs'],
+   'College Party':['college party anthems','viral party hits'],
+   'Club Night':['club bangers','dance club hits'],
+   'Road Trip':['road trip singalong hits','feel good hits'],
+   'Pool Party':['summer party hits','feel good dance hits'],
+   'Romantic Evening':['romantic hit songs','love song favourites'],
+   'Dinner Party':['smooth popular hits','easy listening favourites'],
+   'Festival':['festival anthems','crowd favourite hits'],
+   'Gym':['workout anthems','high energy hits'],
+   'Pre-game':['pre party anthems','high energy party hits'],
+   'Custom Event':['popular party hits','crowd favourite songs']
+  };
+  const moodTerms:Record<string,string[]>={
+   'Chill':['chill hits','laid back favourites'],
+   'Romantic':['romantic hits','love song favourites'],
+   'Happy':['feel good hits','happy party songs'],
+   'Energetic':['high energy hits','dance floor anthems'],
+   'Crazy':['big party anthems','high energy dance hits'],
+   'Emotional':['emotional hit songs','popular soulful songs'],
+   'Retro':['evergreen retro hits','90s 2000s favourites'],
+   'Celebration':['celebration anthems','party favourites'],
+   'Dance':['dance floor hits','popular dance anthems'],
+   'Workout':['workout hits','high energy anthems'],
+   'Party Bangers':['biggest party hits','crowd favourite anthems'],
+   'High Energy':['high energy party hits','dance bangers'],
+   'Bollywood':['Bollywood chart hits','popular Hindi film songs'],
+   'Hip-Hop':['popular hip hop hits','rap anthems'],
+   'EDM':['EDM festival hits','dance electronic anthems'],
+   'Desi Vibes':['desi party hits','popular Indian party songs']
+  };
+  const baseTerms=[...(partyTerms[party]||['popular party hits']),...(moodTerms[mood]||['popular hits']),eraTerm];
   const queries=[...selectedLanguages.flatMap(lang=>[
-   `${lang} ${mood} songs`,
-   `${lang} ${party} songs`,
-   ...(genre==='Any genre'?[]:[`${lang} ${genre} songs`])
-  ]),`${mood} party songs`,`${party} songs`,...(genre==='Any genre'?[]:[`${genre} party songs`]),eraTerm]
+   ...baseTerms.map(term=>`${lang} ${term}`),
+   ...(genre==='Any genre'?[]:[`${lang} ${genre} popular hits`])
+  ]),...baseTerms,...(genre==='Any genre'?[]:[`${genre} popular hits`])]
    .map(q=>q.trim()).filter(Boolean).filter((q,i,a)=>a.indexOf(q)===i);
-  const merged:Song[]=[];
+  const ranked=new Map<string,{song:Song;score:number;matches:number}>();
   for(let i=0;i<queries.length;i+=3){
    const batch=await Promise.allSettled(queries.slice(i,i+3).map(q=>searchPlayableSongs(q,50)));
-   merged.push(...batch.flatMap(r=>r.status==='fulfilled'?r.value:[]));
+   batch.forEach(result=>{
+    if(result.status!=='fulfilled')return;
+    result.value.forEach((song,index)=>{
+     const existing=ranked.get(song.id);
+     const relevance=Math.max(1,50-index);
+     if(existing){existing.score+=relevance;existing.matches+=1}
+     else ranked.set(song.id,{song,score:relevance,matches:1});
+    });
+   });
   }
-  const ids=new Set<string>();
   const blockedTitles=avoidSongs.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
-  let list=merged.filter(s=>{
-   if(!s.fileUrl||ids.has(s.id)||bannedIds.includes(s.id)||(s.explicit&&!explicit))return false;
+  const list=[...ranked.values()].filter(({song:s})=>{
+   if(!s.fileUrl||bannedIds.includes(s.id)||(s.explicit&&!explicit))return false;
    if(selectedLanguages.length&&!selectedLanguages.some(l=>s.language.toLowerCase()===l.toLowerCase()))return false;
    if(artistAvoid.trim()&&s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))return false;
    if(artistInclude.trim()&&!s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))return false;
    if(blockedTitles.some(term=>s.title.toLowerCase().includes(term)))return false;
-   ids.add(s.id);return true;
-  });
-  if(!list.length){
-   list=localTracks.filter(s=>s.fileUrl&&!bannedIds.includes(s.id)&&(!s.explicit||explicit)&&(!artistAvoid.trim()||!s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))&&(!artistInclude.trim()||s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))&&!blockedTitles.some(term=>s.title.toLowerCase().includes(term)));
-  }
-  if(!list.length){toast('No playable tracks found. Try another language or mood, or check your connection.');return}
-  const target=stage==='Warm-up'?Math.min(5,energy):stage==='Build-up'?Math.min(7,energy):stage==='Cool Down'?Math.min(4,energy):energy;
-  const shuffled=[...list].sort(()=>Math.random()-0.5);
-  const sorted=shuffled.sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target));
+   return true;
+  }).sort((a,b)=>b.score-a.score||b.matches-a.matches).map(x=>x.song);
+  const fallback=list.length?list:localTracks.filter(s=>s.fileUrl&&!bannedIds.includes(s.id)&&(!s.explicit||explicit)&&(!artistAvoid.trim()||!s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))&&(!artistInclude.trim()||s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))&&!blockedTitles.some(term=>s.title.toLowerCase().includes(term)));
+  if(!fallback.length){toast('No playable tracks found. Try another language or mood, or check your connection.');return}
   const mins=duration==='30 minutes'?30:duration==='1 hour'?60:duration==='2 hours'?120:duration==='3 hours'?180:duration==='4 hours'?240:300;
   const chosen:Song[]=[];let total=0;
-  for(const s of sorted){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
+  for(const s of fallback){if(total>=mins*60)break;if(!chosen.some(x=>x.id===s.id)){chosen.push(s);total+=s.duration||180}}
   if(!chosen.length){toast('No playable tracks found. Try another selection.');return}
-  const uniqueChosen=chosen.filter((s,i)=>s.id!==chosen[0].id||i===0);
-  setActiveDeck(0);setQueue(uniqueChosen.slice(1));setCurrent(uniqueChosen[0]);setElapsed(uniqueChosen[0].hook||0);setPlaying(true);setSetup(false);setPage('DJ Player');
-  toast(`Found ${uniqueChosen.length} playable tracks — hook mix starting!`);
+  setActiveDeck(0);setQueue(chosen.slice(1));setCurrent(chosen[0]);setElapsed(chosen[0].hook||0);setPlaying(true);setSetup(false);setPage('DJ Player');
+  toast(`Curated ${chosen.length} tracks by relevance for your party — mix starting!`);
  };
  const extendParty=async()=>{const terms=[party,mood,genre==='Any genre'?'':genre,...language.filter(x=>x!=='Mixed Languages'),'party songs'].filter(Boolean).join(' ');try{const tracks=(await searchPlayableSongs(terms,40)).filter((s:Song)=>!bannedIds.includes(s.id)&&(explicit||!s.explicit));const ids=new Set([...queue.map(x=>x.id),current?.id].filter(Boolean));const fresh=tracks.filter((s:Song)=>!ids.has(s.id));setQueue(q=>{const known=new Set(q.map(x=>x.id));return [...q,...fresh.filter((s:Song)=>!known.has(s.id))]});toast(fresh.length?`Added ${fresh.length} more tracks`:'No new playable tracks found')}catch(e){toast(e instanceof Error?e.message:'Could not extend party')}};
  const previewHook=()=>{const audio=getActiveAudio();if(!audio||!current)return;if(hookPreviewTimerRef.current!==null)window.clearTimeout(hookPreviewTimerRef.current);const start=Math.max(0,current.hook||0);const end=current.hookEnd&&current.hookEnd>start?current.hookEnd:current.duration>start?Math.min(current.duration,start+15):start+15;audio.currentTime=start;setElapsed(start);setPlaying(true);hookPreviewTimerRef.current=window.setTimeout(()=>{const active=getActiveAudio();active?.pause();setPlaying(false);hookPreviewTimerRef.current=null},Math.max(1,end-start)*1000)};
