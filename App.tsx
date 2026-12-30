@@ -66,12 +66,15 @@ export default function App(){
    const selectionKey=[party,stage,mood,genre,[...languages].sort().join(','),energy,era].join('|');
    const queries:string[]=[];
    languages.forEach(lang=>{
-    const core=[lang+' songs',genre==='Any genre'?'':genreTerm,moodTerm,partyTerm,stageTerm,era==='Mix it up'?'popular trending':era].filter(Boolean).join(' ');
-    queries.push('top trending most played '+core);
-    queries.push([lang+' top chart songs',genre==='Any genre'?'':genreTerm,moodTerm,partyTerm,'popular playlist'].filter(Boolean).join(' '));
+    const eraTerm=era==='Mix it up'?'all time favourites latest hits trending':era;
+    queries.push('top trending most played popular '+lang+' songs '+genreTerm+' '+moodTerm+' '+partyTerm+' '+stageTerm+' '+eraTerm);
+    queries.push('most played chart hits '+lang+' '+genreTerm+' songs');
+    queries.push('popular '+lang+' '+moodTerm+' songs playlist');
+    queries.push('best '+lang+' '+partyTerm+' songs all time hits');
+    queries.push('latest classic evergreen trending '+lang+' songs');
    });
    const uniqueQueries=[...new Set(queries.map(q=>q.replace(/\s+/g,' ').trim()))];
-   const pageCount=selectedLanguages.length>1?2:4;
+   const pageCount=6;
    const jobs=[...catalogueSeeds.map((seed,seedRank)=>({query:seed.title,source:-1,page:0,seed,seedRank})),...uniqueQueries.flatMap((query,source)=>Array.from({length:pageCount},(_,page)=>({query,source,page})))];
    const merged=new Map<string,{song:Song;score:number;rank:number;source:number}>();
    for(let i=0;i<jobs.length;i+=4){const batch=await Promise.allSettled(jobs.slice(i,i+4).map(job=>searchPlayableSongs(job.query,30,job.page).then(songs=>({songs,job}))));batch.forEach(result=>{if(result.status!=='fulfilled')return;const {songs,job}=result.value;songs.forEach((song,index)=>{if(!song.fileUrl)return;const lang=String(song.language||'').toLowerCase().trim();const languageTokens=lang.split(/[^a-z]+/).filter(Boolean);const languageMatch=selectedLanguages.length>0&&selectedLanguages.some(l=>languageTokens.includes(l.toLowerCase()));if(!languageMatch)return;if(job.seed&&normalizeSongTitle(song.title)!==normalizeSongTitle(job.seed.title))return;const titleLower=song.title.toLowerCase();const foreignVersion=selectedLanguages.length===1&&['English','Arabic','Spanish','Korean','Japanese','French','Turkish'].some(other=>other.toLowerCase()!==selectedLanguages[0].toLowerCase()&&new RegExp('\\b'+other.toLowerCase()+'\\s+version\\b|\\bversion\\s+in\\s+'+other.toLowerCase()+'\\b').test(titleLower));if(foreignVersion)return;const score=job.seed?1200-(job.seedRank||0)*5:420-job.source*70-job.page*18-index*3;const old=merged.get(song.id);if(!old||score>old.score)merged.set(song.id,{song,score,rank:index,source:job.source});});});}
@@ -83,7 +86,7 @@ export default function App(){
    const pool=fresh;
    const chosen:Song[]=[];const usedArtists=new Set<string>();const remaining=[...pool];
    while(remaining.length&&chosen.length<100){let bestIndex=remaining.findIndex(item=>!usedArtists.has(item.song.artist.toLowerCase()));if(bestIndex<0)bestIndex=0;const [item]=remaining.splice(bestIndex,1);chosen.push(item.song);usedArtists.add(item.song.artist.toLowerCase())}
-   const mins=duration==='30 minutes'?30:duration==='1 hour'?60:duration==='2 hours'?120:duration==='3 hours'?180:duration==='4 hours'?240:300;let total=0;const limited:Song[]=[];for(const song of chosen){if(total>=mins*60)break;limited.push(song);total+=song.duration||180}
+   const limited=chosen.slice(0,100);
    if(!limited.length){if(keepCurrent&&autoDJ&&current)schedulePartyRefill();else toast('No playable tracks found. Try another selection.');return}
    localStorage.setItem('da-last-generated-set',JSON.stringify({key:selectionKey,ids:limited.map(song=>song.id)}));const sessionFingerprints=read<string[]>('da-session-fingerprints',[]);const freshFingerprints=limited.map(songFingerprint).filter(Boolean);localStorage.setItem('da-session-fingerprints',JSON.stringify([...new Set([...sessionFingerprints,...freshFingerprints])].slice(-20000)));
    if(keepCurrent&&current){const nextTracks=limited.filter(song=>song.id!==current.id);if(!nextTracks.length){if(autoDJ)schedulePartyRefill();else toast('No fresh tracks found for these preferences.');return}partyRefillRetryDelayRef.current=2500;const uniqueNext=nextTracks.filter(song=>!queueRef.current.some(queued=>songFingerprint(queued)===songFingerprint(song)));if(!uniqueNext.length){if(autoDJ&&refillRequestedRef.current)schedulePartyRefill();return}const resumeAfterRefill=refillRequestedRef.current||(!playing&&queueRef.current.length===0);if(resumeAfterRefill){const [nextSong,...remainingSongs]=uniqueNext;setCurrent(nextSong);setElapsed(nextSong.hook||0);setQueue(q=>[...q,...remainingSongs]);setPlaying(true);refillRequestedRef.current=false}else setQueue(q=>[...q,...uniqueNext.filter(song=>!q.some(queued=>songFingerprint(queued)===songFingerprint(song)))]);toast(mood+' · '+genre+' · '+languages.join('/')+' mix · '+uniqueNext.length+' fresh tracks queued');return}
