@@ -46,12 +46,16 @@ export default function App(){
    ...(genre==='Any genre'?[]:[`${lang} ${genre} songs`])
   ]),`${mood} party songs`,`${party} songs`,...(genre==='Any genre'?[]:[`${genre} party songs`]),eraTerm]
    .map(q=>q.trim()).filter(Boolean).filter((q,i,a)=>a.indexOf(q)===i);
-  const results=await Promise.allSettled(queries.map(q=>searchPlayableSongs(q,50)));
-  const merged=results.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+  const merged:Song[]=[];
+  for(let i=0;i<queries.length;i+=3){
+   const batch=await Promise.allSettled(queries.slice(i,i+3).map(q=>searchPlayableSongs(q,50)));
+   merged.push(...batch.flatMap(r=>r.status==='fulfilled'?r.value:[]));
+  }
   const ids=new Set<string>();
   const blockedTitles=avoidSongs.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
   let list=merged.filter(s=>{
    if(!s.fileUrl||ids.has(s.id)||bannedIds.includes(s.id)||(s.explicit&&!explicit))return false;
+   if(selectedLanguages.length&&!selectedLanguages.some(l=>s.language.toLowerCase()===l.toLowerCase()))return false;
    if(artistAvoid.trim()&&s.artist.toLowerCase().includes(artistAvoid.trim().toLowerCase()))return false;
    if(artistInclude.trim()&&!s.artist.toLowerCase().includes(artistInclude.trim().toLowerCase()))return false;
    if(blockedTitles.some(term=>s.title.toLowerCase().includes(term)))return false;
