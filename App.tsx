@@ -4,6 +4,59 @@ type Song={id:string;title:string;artist:string;language:string;genre:string;ene
 const normalizeSongTitle=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\[[^\]]*\]/g,' ').replace(/\([^)]*\)/g,' ').replace(/\b(from|original soundtrack|official audio|official video|lyrics video|music video)\b.*$/g,' ').replace(/\b(feat\.?|ft\.?)\b.*$/g,' ').replace(/\b(female|male|version|cover|reprise|remix|slowed|sped\s*up|acoustic|live|lofi|lo-fi|instrumental|karaoke|unplugged|edit|remaster(?:ed)?)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim();
 const songFingerprint=(song:Song)=>normalizeSongTitle(song.title||'');
 const defaultHookLength=(song:Pick<Song,'id'>)=>{let hash=0;for(let i=0;i<song.id.length;i++)hash=(hash*31+song.id.charCodeAt(i))|0;return 40+(Math.abs(hash)%21)};
+type DetectedHook={start:number;end:number;confidence:number};
+const hookDetectionPromises=new Map<string,Promise<DetectedHook|null>>();
+async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<DetectedHook|null>{
+ const existing=hookDetectionPromises.get(fileUrl);if(existing)return existing;
+ const task=(async()=>{
+  const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),15000);
+  let context:AudioContext|null=null;
+  try{
+   const response=await fetch(fileUrl,{signal:controller.signal,mode:'cors'});
+   if(!response.ok)throw new Error('Audio analysis stream unavailable');
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength>24*1024*1024)throw new Error('Audio file too large for in-browser analysis');
+   if(!window.AudioContext)throw new Error('Web Audio is unavailable');
+   context=new window.AudioContext();
+   const buffer=await context.decodeAudioData(bytes.slice(0));
+   const duration=buffer.duration||durationHint;
+   if(!Number.isFinite(duration)||duration<75)return null;
+   const channelCount=Math.min(buffer.numberOfChannels,2),sampleRate=buffer.sampleRate;
+   const binSeconds=0.5,samplesPerBin=Math.max(1,Math.floor(sampleRate*binSeconds)),bins:number[]=[];
+   const channels=Array.from({length:channelCount},(_,i)=>buffer.getChannelData(i));
+   for(let start=0;start<buffer.length;start+=samplesPerBin){
+    let sum=0,count=0;const stop=Math.min(buffer.length,start+samplesPerBin);
+    for(let c=0;c<channelCount;c++){const data=channels[c],stride=Math.max(1,Math.floor((stop-start)/1800));for(let i=start;i<stop;i+=stride){const v=data[i];sum+=v*v;count++}}
+    bins.push(Math.sqrt(sum/Math.max(1,count)));
+   }
+   const windowBins=Math.min(bins.length-1,Math.round(48/binSeconds));
+   const first=Math.max(0,Math.round(duration*0.14/binSeconds));
+   const last=Math.max(first+windowBins,Math.floor(duration*0.84/binSeconds));
+   if(windowBins<8||last-windowBins<=first)return null;
+   const prefix=[0];for(const value of bins)prefix.push(prefix[prefix.length-1]+value);
+   const overall=(prefix[bins.length]||0)/Math.max(1,bins.length);
+   let bestStart=first,bestScore=-Infinity,bestMean=0;
+   for(let i=first;i<=last-windowBins;i+=4){
+    const mean=(prefix[i+windowBins]-prefix[i])/windowBins;
+    const beforeStart=Math.max(0,i-windowBins),beforeEnd=i;
+    const afterStart=i+windowBins,afterEnd=Math.min(bins.length,afterStart+windowBins);
+    const before=(prefix[beforeEnd]-prefix[beforeStart])/Math.max(1,beforeEnd-beforeStart);
+    const after=(prefix[afterEnd]-prefix[afterStart])/Math.max(1,afterEnd-afterStart);
+    const score=mean+Math.max(0,mean-(before+after)/2)*0.22;
+    if(score>bestScore){bestScore=score;bestStart=i;bestMean=mean}
+   }
+   const start=Math.max(0,Math.floor(bestStart*binSeconds)),end=Math.min(Math.floor(duration),start+48);
+   if(end-start<35||bestMean<0.0005)return null;
+   const confidence=Math.max(0,Math.min(1,(bestMean/Math.max(0.0001,overall)-0.85)/0.8));
+   return {start,end,confidence};
+  }catch{return null}
+  finally{window.clearTimeout(timeout);if(context)void context.close().catch(()=>{})}
+ })();
+ hookDetectionPromises.set(fileUrl,task);
+ const result=await task;
+ if(hookDetectionPromises.size>80){const firstKey=hookDetectionPromises.keys().next().value;if(firstKey)hookDetectionPromises.delete(firstKey)}
+ return result;
+}
 type CatalogueTags={occasion:Set<string>;language:Set<string>;genre:Set<string>;mood:Set<string>};
 let catalogueDataPromise:Promise<any>|null=null;
 const loadCatalogueData=()=>catalogueDataPromise??=(import('./catalogue.json').then(({default:data})=>data));
@@ -37,6 +90,26 @@ export default function App(){
  useEffect(()=>localStorage.setItem('da-queue',JSON.stringify(queue.filter(s=>!s.id.startsWith('local-')))),[queue]);
  useEffect(()=>{let live=true;searchPlayableSongs('Hindi Punjabi party hits',15).then(tracks=>{if(live)setFeaturedTracks(tracks)}).catch(()=>{if(live)setFeaturedTracks([])});return()=>{live=false}},[]);
  useEffect(()=>{const active=getActiveAudio();const standby=getNextAudio();if(active)active.volume=volume/100;if(standby&&!transitioningRef.current)standby.volume=0},[volume,current,activeDeck,queue]);useEffect(()=>localStorage.setItem('da-favs',JSON.stringify(favs)),[favs]);useEffect(()=>localStorage.setItem('da-playlists',JSON.stringify(saved)),[saved]);useEffect(()=>localStorage.setItem('da-history',JSON.stringify(history.slice(0,100))),[history]);useEffect(()=>localStorage.setItem('da-banned',JSON.stringify(bannedIds)),[bannedIds]);useEffect(()=>localStorage.setItem('da-hook-ends',JSON.stringify(hookEnds)),[hookEnds]);useEffect(()=>{if(current?.id){setHistory(h=>[current,...h.filter(s=>s.id!==current.id)].slice(0,5000));const fp=songFingerprint(current);if(fp){const seen=read<string[]>('da-session-fingerprints',[]);if(!seen.includes(fp))localStorage.setItem('da-session-fingerprints',JSON.stringify([...seen,fp].slice(-20000)));const played=read<string[]>('da-session-played-fingerprints',[]);if(!played.includes(fp))localStorage.setItem('da-session-played-fingerprints',JSON.stringify([...played,fp].slice(-20000)))}}},[current?.id]);useEffect(()=>()=>{if(hookPreviewTimerRef.current!==null)window.clearTimeout(hookPreviewTimerRef.current)},[current?.id]);useEffect(()=>{const stageTarget=stage==='Warm-up'?4:stage==='Build-up'?6:stage==='Peak Party'?9:3;const moodTarget=mood==='Chill'||mood==='Emotional'?3:mood==='Romantic'?4:mood==='High Energy'||mood==='Party Bangers'||mood==='Crazy'||mood==='Workout'?9:6;const target=Math.round((stageTarget+energy+moodTarget)/3);setQueue(q=>[...q].sort((a,b)=>Math.abs(a.energy-target)-Math.abs(b.energy-target)))},[energy,mood,stage]);
+ useEffect(()=>{
+  if(!current?.fileUrl||current.id.startsWith('local-'))return;
+  const track=current,id=track.id;
+  const manualStarts=read<Record<string,number>>('da-hooks',{});
+  if(manualStarts[id]!==undefined||track.hook>0)return;
+  const cached=read<Record<string,DetectedHook>>('da-detected-hooks',{});
+  const apply=(hook:DetectedHook)=>{
+   if(hook.end<=hook.start)return;
+   setCurrent(c=>c?.id===id?{...c,hook:hook.start,hookEnd:hook.end}:c);
+   setHookEnds(h=>({...h,[id]:hook.end}));
+   const nextCache=read<Record<string,DetectedHook>>('da-detected-hooks',{});
+   localStorage.setItem('da-detected-hooks',JSON.stringify({...nextCache,[id]:hook}));
+   const active=getActiveAudio();
+   if(active&&active.src===track.fileUrl&&active.currentTime<hook.end){try{active.currentTime=hook.start;setElapsed(hook.start)}catch{}}
+  };
+  if(cached[id]){apply(cached[id]);return}
+  let live=true;
+  void detectLikelyHook(track.fileUrl,track.duration).then(hook=>{if(live&&hook)apply(hook)});
+  return()=>{live=false};
+ },[current?.id]);
  useEffect(()=>{const a=getActiveAudio();if(!a||!current?.fileUrl)return;if(playing){const start=()=>{if((current.hook||0)>0&&a.currentTime<(current.hook||0))a.currentTime=current.hook||0;void a.play().catch(()=>{setPlaying(false);toast('Browser could not play this audio file')})};if(a.readyState>=1)start();else a.addEventListener('loadedmetadata',start,{once:true});return()=>a.removeEventListener('loadedmetadata',start)}else a.pause()},[playing,current,activeDeck]);
  useEffect(()=>{const a=getActiveAudio();if(!a)return;const onTime=()=>{const now=a.currentTime||0;setElapsed(now);const start=Math.max(0,current?.hook||0);const end=hookEnds[current?.id||'']??current?.hookEnd??(start+defaultHookLength(current||{id:'unknown'}));if(!transitioningRef.current&&end>start&&now>=end){const index=queue.findIndex(s=>Boolean(s.fileUrl)&&s.id!==current?.id);const n=index>=0?queue[index]:null;if(n){setQueue(q=>{const i=q.findIndex(s=>s.id===n.id);return i>=0?q.filter((s,j)=>j!==i):q});setCurrent(n);setElapsed(n.hook||0);setPlaying(true)}else if(autoDJ){setPlaying(false);refillRequestedRef.current=true;void extendParty()}else{a.pause();setPlaying(false)}}};const onMeta=()=>{if(Number.isFinite(a.duration))setCurrent(c=>c?.fileUrl?{...c,duration:a.duration}:c)};const onEnd=()=>{if(transitioningRef.current)return;if(autoDJ&&queue.some(s=>Boolean(s.fileUrl))){const index=queue.findIndex(s=>Boolean(s.fileUrl));const n=index>=0?queue[index]:null;setQueue(q=>{const rest=index>=0?q.slice(index+1):[];return rest});if(n){setCurrent(n);setElapsed(n.hook||0);setPlaying(true)}else setPlaying(false)}else if(autoDJ){setPlaying(false);refillRequestedRef.current=true;void extendParty()}else setPlaying(false)};const skipUnavailable=()=>{if(!autoDJ){setPlaying(false);return}const next=queue.find(s=>Boolean(s.fileUrl)&&s.id!==current?.id);if(next){setQueue(q=>q.filter(s=>s.id!==next.id));setCurrent(next);setElapsed(next.hook||0);setPlaying(true)}else{setPlaying(false);refillRequestedRef.current=true;void extendParty()}};const onError=async()=>{if(!current?.id||current.id.startsWith('local-')){skipUnavailable();toast('This audio file could not be played');return}if(refreshedTrackRef.current===current.id){skipUnavailable();toast('The provider stream is still unavailable');return}refreshedTrackRef.current=current.id;try{const response=await fetch(`/api/songs?ids=${encodeURIComponent(current.id)}`);if(!response.ok)throw new Error('Refresh failed');const json=await response.json();const fresh=Array.isArray(json.data)?json.data.map(songFromApi)[0]:null;if(!fresh?.fileUrl)throw new Error('No replacement stream');setCurrent({...current,...fresh,hook:current.hook});setPlaying(true);toast('Refreshed the expired stream')}catch{skipUnavailable();toast('Could not refresh this song stream')}};a.addEventListener('timeupdate',onTime);a.addEventListener('loadedmetadata',onMeta);a.addEventListener('ended',onEnd);a.addEventListener('error',onError);return()=>{a.removeEventListener('timeupdate',onTime);a.removeEventListener('loadedmetadata',onMeta);a.removeEventListener('ended',onEnd);a.removeEventListener('error',onError)}},[autoDJ,queue,activeDeck,current,repeatQueue,hookEnds]);
  useEffect(()=>{const from=getActiveAudio();const to=getNextAudio();const nextTrack=queue[0];if(!playing||!autoDJ||crossfade<=0||!from||!to||!current||!nextTrack?.fileUrl||transitioningRef.current)return;const onTime=()=>{const duration=Number.isFinite(from.duration)&&from.duration>0?from.duration:current.duration;const hookEnd=hookEnds[current.id]??current.hookEnd??duration;const remaining=hookEnd-from.currentTime;if(remaining>crossfade||transitioningRef.current)return;transitioningRef.current=true;to.volume=0;const seekNext=()=>{try{to.currentTime=nextTrack.hook||0}catch{}};if(to.readyState>=1)seekNext();else to.addEventListener('loadedmetadata',seekNext,{once:true});void to.play().then(()=>{const started=performance.now();const timer=window.setInterval(()=>{const progress=Math.min(1,(performance.now()-started)/(crossfade*1000));from.volume=(volume/100)*(1-progress);to.volume=(volume/100)*progress;if(progress>=1){window.clearInterval(timer);crossfadeTimerRef.current=null;from.pause();setActiveDeck(activeDeck===0?1:0);setCurrent(nextTrack);setQueue(q=>{const rest=q[0]?.id===nextTrack.id?q.slice(1):q.filter(s=>s.id!==nextTrack.id);return rest});setElapsed(to.currentTime||0);transitioningRef.current=false}},40);crossfadeTimerRef.current=timer}).catch(()=>{transitioningRef.current=false;to.pause();to.volume=0})};from.addEventListener('timeupdate',onTime);return()=>{from.removeEventListener('timeupdate',onTime);if(crossfadeTimerRef.current!==null){window.clearInterval(crossfadeTimerRef.current);crossfadeTimerRef.current=null;if(transitioningRef.current){transitioningRef.current=false;from.volume=volume/100;to.pause();to.volume=0}}}},[playing,autoDJ,crossfade,current,queue,volume,activeDeck,repeatQueue,hookEnds]);
