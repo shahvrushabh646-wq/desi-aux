@@ -13,3 +13,30 @@
 /* Slightly larger typography throughout the app. */
 :root { font-size: 17px; }
 body { zoom: 1.06; }
+
+
+/* Larger, easier-to-read party setup form typography. */
+.setup-page .step,
+.setup-page .eyebrow { font-size: 12px; letter-spacing: 1.5px; }
+.setup-page .setup-card h2 { font-size: 23px; line-height: 1.3; }
+.setup-page .setup-card h3 { font-size: 15px; line-height: 1.4; }
+.setup-page .choice { font-size: 13px; line-height: 1.35; padding: 13px 10px; }
+.setup-page .chip { font-size: 13px; line-height: 1.35; padding: 10px 15px; }
+.setup-page .inline-field label { font-size: 14px; }
+.setup-page .setup-card input:not([type="range"]) { font-size: 15px; min-height: 42px; }
+.setup-page .setup-card input::placeholder { font-size: 13px; }
+.setup-page .switch-row b { font-size: 14px; }
+.setup-page .switch-row small { font-size: 12px; }
+.setup-page .setup-summary .summary-top { font-size: 12px; }
+.setup-page .setup-summary h2 { font-size: 26px; }
+.setup-page .setup-summary > p { font-size: 14px; line-height: 1.6; }
+.setup-page .setup-summary > small { font-size: 11px; }
+.setup-page .setup-summary > b { font-size: 16px; }
+.setup-page .tag-list span { font-size: 12px; padding: 6px 10px; }
+.setup-page .setup-summary .tiny-note { font-size: 11px; line-height: 1.5; }
+.setup-page .primary-btn { font-size: 12px; }
+@media (max-width:760px) {
+  .setup-page .setup-card h2 { font-size: 21px; }
+  .setup-page .choice, .setup-page .chip { font-size: 12px; }
+  .setup-page .setup-summary h2 { font-size: 24px; }
+}
