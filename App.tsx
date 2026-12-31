@@ -26,8 +26,8 @@ async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<Dete
    const channels=Array.from({length:channelCount},(_,i)=>buffer.getChannelData(i));
    const frequencies=[55,110,220,440,660,880,1320,1760];
    const features:number[][]=[];
-   const sampleCount=4096;
-   for(let second=0;second<Math.floor(duration);second++){
+   const featureHop=.5,sampleCount=2048;
+   for(let frame=0;frame<Math.floor(duration/featureHop);frame++){
     const vector:number[]=[];
     for(const frequency of frequencies){
      const omega=2*Math.PI*frequency/sampleCount,coefficient=2*Math.cos(omega);
@@ -35,7 +35,7 @@ async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<Dete
      for(let c=0;c<channelCount;c++){
       const data=channels[c];let q1=0,q2=0;
       for(let j=0;j<sampleCount;j++){
-       const position=Math.min(buffer.length-1,Math.floor((second+j/sampleCount)*sampleRate));
+       const position=Math.min(buffer.length-1,Math.floor((frame*featureHop+j/sampleCount*featureHop)*sampleRate));
        const q0=data[position]+coefficient*q1-q2;q2=q1;q1=q0;
       }
       total+=(q1*q1+q2*q2-coefficient*q1*q2)/sampleCount;
@@ -45,23 +45,30 @@ async function detectLikelyHook(fileUrl:string,durationHint:number):Promise<Dete
     const norm=Math.sqrt(vector.reduce((sum,value)=>sum+value*value,0))||1;
     features.push(vector.map(value=>value/norm));
    }
-   const windowSeconds=36,step=4,minGap=28;
-   if(features.length<windowSeconds*2+minGap)return null;
+   const envelopeHop=Math.max(512,Math.floor(sampleRate/20));
+   const envelope:number[]=[];
+   for(let start=0;start<buffer.length;start+=envelopeHop){let sum=0,count=0;for(let c=0;c<channelCount;c++){const data=channels[c];for(let j=0;j<envelopeHop&&start+j<buffer.length;j+=4){const value=data[start+j];sum+=value*value;count++}}envelope.push(Math.sqrt(sum/Math.max(1,count)))}
+   const onset=envelope.map((value,index)=>Math.max(0,value-(envelope[index-1]||0)));
+   let bestLag=0,bestBeatCorrelation=0;
+   for(let lag=6;lag<=20;lag++){let dot=0,left=0,right=0;for(let i=lag;i<onset.length;i++){const a=onset[i],b=onset[i-lag];dot+=a*b;left+=a*a;right+=b*b}const correlation=dot/(Math.sqrt(left*right)||1);if(correlation>bestBeatCorrelation){bestBeatCorrelation=correlation;bestLag=lag}}
+   if(!bestLag)return null;
+   const beatSeconds=bestLag/20,barFrames=Math.max(1,Math.round(beatSeconds*4/featureHop)),windowFrames=Math.max(16,Math.min(48,Math.round(beatSeconds*32/featureHop))),minGapFrames=barFrames*4;
+   if(features.length<windowFrames*2+minGapFrames)return null;
    let bestScore=0,bestStart=-1;
-   for(let first=10;first<features.length-windowSeconds-minGap;first+=step){
-    for(let second=first+minGap;second<=features.length-windowSeconds;second+=step){
+   for(let first=Math.ceil(10/featureHop);first<features.length-windowFrames-minGapFrames;first+=barFrames){
+    for(let second=first+minGapFrames;second<=features.length-windowFrames;second+=barFrames){
      let similarity=0;
-     for(let offset=0;offset<windowSeconds;offset++){
+     for(let offset=0;offset<windowFrames;offset++){
       const a=features[first+offset],b=features[second+offset];
       let dot=0;for(let k=0;k<a.length;k++)dot+=a[k]*b[k];
       similarity+=dot;
      }
-     similarity/=windowSeconds;
+     similarity/=windowFrames;
      if(similarity>bestScore){bestScore=similarity;bestStart=second}
     }
    }
    if(bestStart<0||bestScore<0.91)return null;
-   const start=Math.max(0,bestStart-2),end=Math.min(Math.floor(duration),start+48);
+   const start=Math.max(0,Math.round(bestStart*featureHop-1)),end=Math.min(Math.floor(duration),start+48);
    if(end-start<38)return null;
    return {start,end,confidence:Math.max(0,Math.min(1,(bestScore-0.88)/0.12))};
   }catch{return null}
