@@ -182,3 +182,18 @@ body { zoom: 1.06; }
   .cover-art { aspect-ratio:1/1; }
   .mood-card { border-radius:10px; }
 }
+
+
+/* Full-app Royal Mauve (Asian Paints 7149) background. Keep existing cards, controls and accent colours readable. */
+:root { --bg:#624C6D; }
+html, body { background:#624C6D !important; }
+body { background:#624C6D !important; }
+.app-shell, .main, .content { background:#624C6D !important; }
+.sidebar { background:#574360 !important; border-right-color:#806b8a !important; }
+.topbar { background:#624C6D !important; border-bottom-color:#806b8a !important; }
+.footer { border-top-color:#806b8a !important; }
+@media (max-width:760px) {
+  .main, .content { background:#624C6D !important; }
+  .topbar, .mobile-nav { background:#624C6D !important; }
+  .sidebar { background:#574360 !important; }
+}
