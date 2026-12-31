@@ -184,16 +184,16 @@ body { zoom: 1.06; }
 }
 
 
-/* Dark Regal Purple Stucco Marble with understated Indian jaali / hand-carved floral craftsmanship. */
-:root { --bg:#211326; }
-html, body { background-color:#211326 !important; background-image:radial-gradient(ellipse at 18% 12%,rgba(105,57,105,.28) 0%,transparent 42%),radial-gradient(ellipse at 82% 68%,rgba(76,35,77,.24) 0%,transparent 46%),repeating-linear-gradient(45deg,transparent 0px,transparent 27px,rgba(190,151,104,.055) 28px,transparent 29px,transparent 55px),repeating-linear-gradient(-45deg,transparent 0px,transparent 27px,rgba(190,151,104,.055) 28px,transparent 29px,transparent 55px),radial-gradient(circle at 28px 28px,rgba(190,151,104,.075) 0px,rgba(190,151,104,.075) 1px,transparent 2px),linear-gradient(145deg,#2b1932 0%,#1b1022 48%,#26142b 100%) !important; background-size:auto,auto,56px 56px,56px 56px,56px 56px,auto; background-attachment:fixed !important; }
-body { background-color:#211326 !important; }
+/* Dark Regal Purple Stucco Marble enriched with Indian artisanal craft cues: zari/zardozi gold thread, gota-patti geometry, handloom weave and subtle brass/ceramic detailing. */
+:root { --bg:#1d1024; }
+html, body { background-color:#1d1024 !important; background-image:radial-gradient(ellipse at 16% 14%,rgba(105,57,105,.24) 0%,transparent 40%),radial-gradient(ellipse at 83% 72%,rgba(83,42,76,.22) 0%,transparent 44%),repeating-linear-gradient(0deg,rgba(194,157,104,.035) 0px,rgba(194,157,104,.035) 1px,transparent 1px,transparent 5px),repeating-linear-gradient(90deg,rgba(194,157,104,.025) 0px,rgba(194,157,104,.025) 1px,transparent 1px,transparent 7px),repeating-linear-gradient(45deg,transparent 0px,transparent 30px,rgba(196,157,103,.055) 31px,transparent 32px,transparent 61px),repeating-linear-gradient(-45deg,transparent 0px,transparent 30px,rgba(196,157,103,.055) 31px,transparent 32px,transparent 61px),radial-gradient(ellipse at center,rgba(205,169,119,.075) 0 1px,transparent 2px),linear-gradient(145deg,#2b1932 0%,#1a0e21 50%,#241329 100%) !important; background-size:auto,auto,100% 5px,7px 100%,62px 62px,62px 62px,62px 62px,auto; background-attachment:fixed !important; }
+body { background-color:#1d1024 !important; }
 .app-shell, .main, .content { background:transparent !important; }
-.sidebar { background:rgba(25,14,31,.94) !important; border-right-color:#513657 !important; }
-.topbar { background:rgba(30,17,37,.92) !important; border-bottom-color:#513657 !important; }
-.footer { border-top-color:#513657 !important; }
+.sidebar { background:rgba(22,12,28,.95) !important; border-right-color:#503653 !important; }
+.topbar { background:rgba(27,14,34,.94) !important; border-bottom-color:#503653 !important; }
+.footer { border-top-color:#503653 !important; }
 @media (max-width:760px) {
   .main, .content { background:transparent !important; }
-  .topbar, .mobile-nav { background:rgba(30,17,37,.94) !important; }
-  .sidebar { background:rgba(25,14,31,.96) !important; }
+  .topbar, .mobile-nav { background:rgba(27,14,34,.95) !important; }
+  .sidebar { background:rgba(22,12,28,.97) !important; }
 }
