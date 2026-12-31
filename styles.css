@@ -40,3 +40,82 @@ body { zoom: 1.06; }
   .setup-page .choice, .setup-page .chip { font-size: 12px; }
   .setup-page .setup-summary h2 { font-size: 24px; }
 }
+
+
+/* Spotify-inspired mobile experience — retain NAUX purple brand and existing tab colours. */
+@media (max-width:760px) {
+  html, body { background:#09080e; }
+  body { zoom:1; }
+  .app-shell { background:#09080e; }
+  .main { padding:0 16px 82px; }
+  .topbar { height:58px; border:0; position:sticky; top:0; z-index:18; background:#09080ef2; backdrop-filter:blur(16px); }
+  .breadcrumb { font-size:11px; letter-spacing:.2px; color:#eee9f5; font-family:inherit!important; }
+  .breadcrumb span { color:#777080; }
+  .top-actions { gap:9px; }
+  .top-actions .outline-btn { border:0; border-radius:22px; background:#211a2b; padding:9px 13px; font-size:11px; }
+  .content { padding:12px 0 34px; }
+  .hero { min-height:535px; border:0; border-radius:0 0 18px 18px; background:linear-gradient(180deg,#171020 0%,#100d17 68%,#09080e 100%); margin:0 -16px; padding:0 16px; }
+  .hero-copy { padding-top:26px; }
+  .hero h1 { font-size:clamp(47px,13vw,62px); line-height:.98; letter-spacing:-3.5px; margin:17px 0 14px; }
+  .hero-copy>p { max-width:310px; font-size:13px; line-height:1.55; }
+  .hero-actions { gap:15px; margin-top:22px; flex-wrap:wrap; }
+  .hero-actions .primary-btn { border-radius:24px; padding:13px 19px; font-size:11px; }
+  .hero-foot { margin-top:25px; flex-wrap:wrap; font-size:8px; }
+  .hero-visual { top:275px; height:245px; }
+  .hero-disc { width:190px; }
+  .orbit { width:255px; height:255px; }
+  .orbit-two { width:295px; height:295px; }
+  .float-card { padding:8px 10px; border-radius:10px; }
+  .float-a { top:4%; right:0; }
+  .float-b { bottom:5%; left:0; }
+  .sound-bars { display:none; }
+  .section-heading { margin:28px 0 14px; align-items:center; }
+  .section-heading h2 { font-size:21px; letter-spacing:-.5px; }
+  .section-heading .eyebrow { font-size:9px; }
+  .section-heading>.text-btn { font-size:9px; white-space:nowrap; }
+  .mood-grid { display:flex; overflow-x:auto; gap:10px; margin:0 -16px; padding:0 16px 8px; scrollbar-width:none; scroll-snap-type:x mandatory; }
+  .mood-grid::-webkit-scrollbar,.song-grid::-webkit-scrollbar { display:none; }
+  .mood-card { flex:0 0 148px; min-height:132px; border-radius:10px; scroll-snap-align:start; background:linear-gradient(145deg,#21182c,#15111d); }
+  .song-grid { display:flex; overflow-x:auto; gap:14px; margin:0 -16px; padding:0 16px 9px; scrollbar-width:none; scroll-snap-type:x mandatory; }
+  .song-card { flex:0 0 145px; scroll-snap-align:start; }
+  .cover-art,.art { border-radius:7px; }
+  .cover-play { width:38px; height:38px; right:8px; bottom:8px; background:#a78bfa; color:#100b18; }
+  .song-card>b { font-size:12px; }
+  .song-card>small { font-size:10px; }
+  .banner { margin-top:32px; border-radius:12px; padding:23px 19px; }
+  .banner h2 { font-size:21px; }
+  .page-intro { margin:18px 0 24px; }
+  .page-intro h1,.setup-page h1,.player-head h1 { font-size:39px; letter-spacing:-2px; }
+  .search-box { height:50px; border-radius:25px; background:#211a2b; border:1px solid #342a40; }
+  .filter-row { gap:7px; margin:15px 0; }
+  .filter-row button,.chip { border-radius:22px; padding:9px 14px; font-size:11px; }
+  .library-list { border-top:0; }
+  .library-row { border-bottom:1px solid #211d29; min-height:68px; }
+  .tiny-art { border-radius:5px; }
+  .track-info b { font-size:12px; }
+  .track-info small { font-size:10px; }
+  .player-head { margin:17px 0 20px; }
+  .now-playing { border:0; border-radius:14px; background:linear-gradient(155deg,#21172d,#121019); padding:20px 14px; }
+  .now-playing .art { width:min(68vw,230px); border-radius:8px; }
+  .now-playing h2 { font-size:21px; }
+  .controls { gap:28px; }
+  .controls .main-play { width:56px; height:56px; background:#a78bfa; color:#100b18; }
+  .player-options button { padding:9px 12px; font-size:10px; }
+  .setup-card,.setup-summary,.booth-panel { border-radius:12px; }
+  .setup-page .setup-card { padding:18px; }
+  .setup-page .choice { border-radius:8px; }
+  .mobile-nav { height:64px; padding-bottom:env(safe-area-inset-bottom); background:#0d0b12f5; border-top:1px solid #292432; }
+  .mobile-nav button { flex:1; gap:4px; color:#928a9d; }
+  .mobile-nav button.active { color:#c4a7ff; }
+  .mobile-nav button svg { width:21px; height:21px; }
+  .mobile-nav small { font-size:9px; }
+  .mini-player { bottom:64px; height:60px; left:8px; right:8px; border:1px solid #453450; border-radius:9px; background:#21182cf5; padding:0 10px; }
+  .mini-player .track-info b { font-size:11px; }
+  .mini-player .track-info small { font-size:9px; }
+  .mini-progress { top:auto; bottom:0; left:8px; right:8px; height:2px; }
+  .queue-drawer { bottom:134px; border-radius:14px; }
+  .toast { bottom:138px; }
+}
+@media (min-width:761px) {
+  .main { background:linear-gradient(180deg,#0d0a12 0%,#09080e 340px); }
+}
