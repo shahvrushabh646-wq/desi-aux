@@ -119,3 +119,66 @@ body { zoom: 1.06; }
 @media (min-width:761px) {
   .main { background:linear-gradient(180deg,#0d0a12 0%,#09080e 340px); }
 }
+
+
+/* GAANA-inspired browsing layout: compact discovery header, stacked shelves and album grids.
+   Keep NAUX's existing brand palette and all existing tab colours. */
+@media (max-width:760px) {
+  .main { padding:0 15px 86px; }
+  .topbar { height:60px; padding:0 2px; display:flex; align-items:center; justify-content:space-between; background:#100d17f7; border-bottom:1px solid #292432; }
+  .breadcrumb { font-size:13px; font-weight:700; letter-spacing:.1px; }
+  .top-actions { gap:7px; }
+  .top-actions .outline-btn { border-radius:7px; background:#241b30; padding:9px 12px; font-size:10px; }
+  .content { padding:15px 0 36px; }
+  .hero { min-height:0; margin:0 0 20px; padding:22px 18px 18px; border-radius:13px; background:linear-gradient(135deg,#29183b 0%,#171020 58%,#100d17 100%); overflow:hidden; }
+  .hero-copy { width:100%; padding:0; }
+  .hero h1 { font-size:43px; line-height:1; letter-spacing:-2.6px; margin:12px 0 10px; }
+  .hero-copy>p { font-size:12px; line-height:1.5; max-width:270px; }
+  .hero-actions { margin-top:16px; gap:12px; }
+  .hero-actions .primary-btn { border-radius:7px; padding:11px 17px; font-size:10px; }
+  .hero-foot { margin-top:17px; font-size:8px; }
+  .hero-visual { position:absolute; width:120px; height:120px; top:auto; right:-4px; bottom:15px; opacity:.55; }
+  .hero-disc { width:110px; }
+  .orbit,.orbit-two,.float-card,.sound-bars,.hero-stamp { display:none; }
+  .section-heading { margin:24px 0 13px; }
+  .section-heading h2 { font-size:20px; letter-spacing:-.4px; }
+  .section-heading>.text-btn { font-size:9px; }
+  .mood-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; padding:0; overflow:visible; }
+  .mood-card { min-height:105px; padding:13px; border-radius:9px; flex:auto; background:linear-gradient(135deg,#261b32,#17121e); }
+  .mood-symbol { margin-bottom:8px; }
+  .mood-card h3 { font-size:13px; }
+  .mood-card p { font-size:10px; }
+  .song-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 12px; margin:0; padding:0; overflow:visible; }
+  .song-card { min-width:0; flex:auto; }
+  .cover-wrap { border-radius:8px; overflow:hidden; }
+  .cover-art { width:100%; aspect-ratio:1/1; border-radius:8px; }
+  .cover-play { width:36px; height:36px; right:7px; bottom:7px; border-radius:50%; }
+  .song-card>b { display:block; margin-top:8px; font-size:12px; line-height:1.3; }
+  .song-card>small { display:block; margin-top:3px; font-size:10px; }
+  .song-card-foot { margin-top:5px; }
+  .banner { border-radius:10px; padding:20px 16px; margin-top:27px; }
+  .banner h2 { font-size:20px; }
+  .page-intro { margin:12px 0 20px; }
+  .page-intro h1,.setup-page h1,.player-head h1 { font-size:36px; letter-spacing:-1.8px; }
+  .search-box { height:47px; border-radius:8px; background:#1d1726; border:1px solid #393044; }
+  .filter-row { display:flex; overflow-x:auto; gap:8px; padding:2px 0 7px; }
+  .filter-row button { flex:none; border-radius:7px; padding:9px 13px; font-size:10px; }
+  .library-row { min-height:65px; gap:10px; border-bottom:1px solid #292432; }
+  .tiny-art { width:46px; height:46px; border-radius:6px; }
+  .track-info b { font-size:12px; }
+  .track-info small { font-size:10px; }
+  .track-genre { display:none; }
+  .now-playing { border-radius:12px; padding:17px 13px; }
+  .now-playing .art { width:min(72vw,245px); border-radius:8px; }
+  .controls { gap:25px; }
+  .controls .main-play { width:54px; height:54px; }
+  .mobile-nav { height:64px; background:#100d17f8; border-top:1px solid #342a40; }
+  .mobile-nav button { flex:1; }
+  .mobile-nav button.active { color:#c4a7ff; }
+  .mini-player { bottom:64px; left:7px; right:7px; height:58px; border-radius:8px; background:#241b30f7; border:1px solid #493756; }
+}
+@media (min-width:761px) {
+  .song-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:22px; }
+  .cover-art { aspect-ratio:1/1; }
+  .mood-card { border-radius:10px; }
+}
