@@ -184,16 +184,16 @@ body { zoom: 1.06; }
 }
 
 
-/* Full-app Regal Purple (X133) background. Preserve existing cards, controls and accent colours. */
-:root { --bg:#89435D; }
-html, body { background:#89435D !important; }
-body { background:#89435D !important; }
-.app-shell, .main, .content { background:#89435D !important; }
-.sidebar { background:#78384F !important; border-right-color:#A56D80 !important; }
-.topbar { background:#89435D !important; border-bottom-color:#A56D80 !important; }
-.footer { border-top-color:#A56D80 !important; }
+/* Dark Regal Purple Stucco Marble finish — subtle layered plaster texture across the full app. */
+:root { --bg:#211326; }
+html, body { background-color:#211326 !important; background-image:radial-gradient(ellipse at 18% 12%,rgba(105,57,105,.28) 0%,transparent 42%),radial-gradient(ellipse at 82% 68%,rgba(76,35,77,.24) 0%,transparent 46%),repeating-linear-gradient(128deg,rgba(255,255,255,.018) 0px,rgba(255,255,255,.018) 1px,transparent 2px,transparent 7px),linear-gradient(145deg,#2b1932 0%,#1b1022 48%,#26142b 100%) !important; background-attachment:fixed !important; }
+body { background-color:#211326 !important; }
+.app-shell, .main, .content { background:transparent !important; }
+.sidebar { background:rgba(25,14,31,.94) !important; border-right-color:#513657 !important; }
+.topbar { background:rgba(30,17,37,.92) !important; border-bottom-color:#513657 !important; }
+.footer { border-top-color:#513657 !important; }
 @media (max-width:760px) {
-  .main, .content { background:#89435D !important; }
-  .topbar, .mobile-nav { background:#89435D !important; }
-  .sidebar { background:#78384F !important; }
+  .main, .content { background:transparent !important; }
+  .topbar, .mobile-nav { background:rgba(30,17,37,.94) !important; }
+  .sidebar { background:rgba(25,14,31,.96) !important; }
 }
