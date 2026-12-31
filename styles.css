@@ -8,3 +8,8 @@
 :root, html, body, body *, body *::before, body *::after, input, button, textarea, select, option {
   font-family: "Times New Roman", Times, serif !important;
 }
+
+
+/* Slightly larger typography throughout the app. */
+:root { font-size: 17px; }
+body { zoom: 1.06; }
