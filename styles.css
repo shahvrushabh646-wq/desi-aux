@@ -185,15 +185,15 @@ body { zoom: 1.06; }
 
 
 /* Full-app Regal Purple (X133) background. Preserve existing cards, controls and accent colours. */
-:root { --bg:#4B2E5B; }
-html, body { background:#4B2E5B !important; }
-body { background:#4B2E5B !important; }
-.app-shell, .main, .content { background:#4B2E5B !important; }
-.sidebar { background:#40264F !important; border-right-color:#735B80 !important; }
-.topbar { background:#4B2E5B !important; border-bottom-color:#735B80 !important; }
-.footer { border-top-color:#735B80 !important; }
+:root { --bg:#89435D; }
+html, body { background:#89435D !important; }
+body { background:#89435D !important; }
+.app-shell, .main, .content { background:#89435D !important; }
+.sidebar { background:#78384F !important; border-right-color:#A56D80 !important; }
+.topbar { background:#89435D !important; border-bottom-color:#A56D80 !important; }
+.footer { border-top-color:#A56D80 !important; }
 @media (max-width:760px) {
-  .main, .content { background:#4B2E5B !important; }
-  .topbar, .mobile-nav { background:#4B2E5B !important; }
-  .sidebar { background:#40264F !important; }
+  .main, .content { background:#89435D !important; }
+  .topbar, .mobile-nav { background:#89435D !important; }
+  .sidebar { background:#78384F !important; }
 }
