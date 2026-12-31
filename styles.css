@@ -184,16 +184,16 @@ body { zoom: 1.06; }
 }
 
 
-/* Full-app Royal Mauve (Asian Paints 7149) background. Keep existing cards, controls and accent colours readable. */
-:root { --bg:#624C6D; }
-html, body { background:#624C6D !important; }
-body { background:#624C6D !important; }
-.app-shell, .main, .content { background:#624C6D !important; }
-.sidebar { background:#574360 !important; border-right-color:#806b8a !important; }
-.topbar { background:#624C6D !important; border-bottom-color:#806b8a !important; }
-.footer { border-top-color:#806b8a !important; }
+/* Full-app Regal Purple (X133) background. Preserve existing cards, controls and accent colours. */
+:root { --bg:#4B2E5B; }
+html, body { background:#4B2E5B !important; }
+body { background:#4B2E5B !important; }
+.app-shell, .main, .content { background:#4B2E5B !important; }
+.sidebar { background:#40264F !important; border-right-color:#735B80 !important; }
+.topbar { background:#4B2E5B !important; border-bottom-color:#735B80 !important; }
+.footer { border-top-color:#735B80 !important; }
 @media (max-width:760px) {
-  .main, .content { background:#624C6D !important; }
-  .topbar, .mobile-nav { background:#624C6D !important; }
-  .sidebar { background:#574360 !important; }
+  .main, .content { background:#4B2E5B !important; }
+  .topbar, .mobile-nav { background:#4B2E5B !important; }
+  .sidebar { background:#40264F !important; }
 }
